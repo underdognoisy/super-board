@@ -752,7 +752,13 @@ Before planning any wave, `super-board-wave-plan.sh` reports these lists the orc
 - **`resume`** — 🙋 `Approve` cards whose newest pinned request has a later `done`
   from a human with verified write, maintain or admin permission, for the current
   PR head (`via: "comment"`) — or 🙋 cards a human **dragged to Done** after that
-  request, issue and PR still open (`via: "drag"`, v3.3.0). Move each to **Review**;
+  request, issue and PR still open (`via: "drag"`, v3.3.0). **Ack the human first,
+  on the card**: when the entry carries `ack` (the approving comment), add a 👍
+  reaction to that comment —
+  `gh api -X POST repos/<o>/<r>/issues/comments/<ack.id>/reactions -f content='+1'`
+  — and remove the `needs-you` label from the issue and the PR. The 👍 means
+  "received — merging on this pass"; without it the owner cannot tell a queued
+  approval from an unheard one (2026-10-15, live). Then move each to **Review**;
   `needs-you:done` may be kept as a display label only. For a `via: "drag"` card,
   move it Done → Review and post exactly
   `[orchestrator] [report] ▶️ approved by drag to Done · back to Review for the merge`

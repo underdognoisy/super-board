@@ -335,6 +335,18 @@ class DragGitHubTests(unittest.TestCase):
         self.assertEqual(self.entry()["approvedVia"], "comment")
         self.assertFalse(any(any("projectItems" in a for a in c) for c in self.calls))
 
+    def test_comment_approval_names_the_comment_to_ack(self):
+        # The orchestrator 👍-reacts the approving comment at the wave-start
+        # sweep; the entry must say which comment and whose word it was.
+        self.records = evidence()
+        entry = self.entry()
+        self.assertEqual(entry["approval"], {"id": 2, "by": "owner"})
+
+    def test_live_drag_has_no_comment_to_ack(self):
+        entry = self.entry()
+        self.assertEqual(entry["approvedVia"], "drag")
+        self.assertIsNone(entry["approval"])
+
     def test_not_done_closed_issue_or_other_board_is_no_drag(self):
         for page in (board_page(status="Approve"), board_page(state="CLOSED"), board_page(number=2),
                      board_page(owner="someone"), board_page(status=None)):

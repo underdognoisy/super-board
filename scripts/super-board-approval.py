@@ -467,6 +467,7 @@ def enrich_entry(entry, github):
     entry["classify"] = []
     entry["staleDone"] = None
     entry["approvedVia"] = None
+    entry["approval"] = None
     entry["drag"] = None
     if not entry.get("needsYou") or github is None:
         return
@@ -492,6 +493,14 @@ def enrich_entry(entry, github):
         entry["needsYouDone"] = result["approved"]
         if result["approved"]:
             entry["approvedVia"] = result.get("via", "comment")
+            # The approving comment, for the orchestrator's on-card ack (a 👍
+            # reaction says "received — merging on the pass that consumes it";
+            # 2026-10-15: the owner could not tell a queued approval from an
+            # unheard one). A live drag has no comment; its ack is the
+            # orchestrator's drag report.
+            if result.get("approvalId"):
+                entry["approval"] = {"id": result["approvalId"],
+                                     "by": result.get("approver")}
             if entry["approvedVia"] == "drag":
                 entry["drag"] = {"at": result.get("dragAt"), "by": result.get("dragBy"),
                                  "record": result.get("record")}

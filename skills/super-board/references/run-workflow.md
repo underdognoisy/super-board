@@ -180,7 +180,11 @@ Repeat until a done condition or halt gate fires:
    `[orchestrator] [report] ▶️ released · #<clearedBy> closed`. Give every `unlabelled` Blocked card
    one `blocked:<reason>` label from its Block comment's tag (block-template.md → "Reason labels").
    Move every `resume` card (verified human approval of the current pinned
-   request) Approve → `Review`; `needs-you:done` is display-only. **A `resume` card with
+   request) Approve → `Review` — acking the human first, on the card: when the
+   entry carries `ack`, add a 👍 reaction to that approving comment
+   (`gh api -X POST repos/<o>/<r>/issues/comments/<ack.id>/reactions -f content='+1'`)
+   and remove the `needs-you` label from the issue and the PR, so the owner sees
+   receipt the moment the pass consumes their word; `needs-you:done` is display-only. **A `resume` card with
    `via: "drag"`** (the human dragged it Approve → Done after the request; the planner verified
    Status Done, issue and PR open, the move after the newest trusted unedited request, request
    head == PR head) moves **Done → `Review`** with exactly

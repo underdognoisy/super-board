@@ -275,7 +275,12 @@ echo "$ITEMS" | jq --argjson cols "$COLUMNS" --argjson cap "$MAX_WORKERS" --argj
                   + if (dep(.number).approvedVia // "comment") == "drag"
                     then { via: "drag", at: dep(.number).drag.at, by: dep(.number).drag.by,
                            record: dep(.number).drag.record }
-                    else { via: "comment" } end ],
+                    else { via: "comment" } end
+                  # The approving comment (id + author), when one exists: the
+                  # orchestrator 👍-reacts it before launching, so the human
+                  # sees receipt the moment the pass consumes their word.
+                  + (dep(.number).approval as $a
+                     | if $a != null then { ack: $a } else {} end) ],
 
       # A card dragged to Done the graph did NOT accept as approval, with the
       # PR still open, and no other route already handling it. The
