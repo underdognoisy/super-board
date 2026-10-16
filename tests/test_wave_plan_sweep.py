@@ -38,9 +38,12 @@ def main():
         item(76, "Blocked", ["blocked:needs-access"]),     # waits on access, no issue blockers
         item(80, "Blocked", ["blocked:other"]),            # legacy ⏳: blocker #12 closed
         item(81, "Blocked", ["blocked:other"]),            # blocker #13 still open
+        item(82, "Blocked", ["blocked:decision"]),         # decision + blocker #12 closed: stays
+        item(83, "Blocked", ["blocked:needs-access"]),     # access + blocker #12 closed: stays
     ]}
     deps = {"74": dep(74, [], []), "76": dep(76, [], []),
-            "80": dep(80, [12], []), "81": dep(81, [13], [13])}
+            "80": dep(80, [12], []), "81": dep(81, [13], [13]),
+            "82": dep(82, [12], []), "83": dep(83, [12], [])}
     config = {"project": {"owner": "o", "number": 1}, "repo": {"remote": "https://github.com/o/r"},
               "max_workers": 0}
     with tempfile.TemporaryDirectory() as tmp:
@@ -55,7 +58,8 @@ def main():
     assert proc.returncode == 0, proc.stderr
     swept = [s["number"] for s in json.loads(proc.stdout)["sweep"]]
     assert swept == [80], f"only the card whose issue blocker closed sweeps, got {swept}"
-    print("ok: sweep frees #80 (blocker closed); #74/#76 (person-blocked) and #81 (open) stay")
+    print("ok: sweep frees #80 (blocker closed); #74/#76 (person-blocked), #81 (open) and "
+          "#82/#83 (blocked:decision / blocked:needs-access despite closed blockers) stay")
     ready_after_drag()
 
 

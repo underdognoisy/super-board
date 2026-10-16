@@ -233,12 +233,17 @@ echo "$ITEMS" | jq --argjson cols "$COLUMNS" --argjson cap "$MAX_WORKERS" --argj
       # Blocked cards whose blockers have all closed. The orchestrator moves
       # these to Ready before launching, so they join this very wave. A card
       # with NO issue blockers is waiting on a person (decision, access) — an
-      # empty list is not "all closed", so it never sweeps.
+      # empty list is not "all closed", so it never sweeps. A `blocked:decision`
+      # or `blocked:needs-access` label says the same thing FIRST-CLASS: only a
+      # person clears those, so the card never sweeps even when issue blockers
+      # it also listed have all closed (2026-10-15: #74–#77 near-miss).
       sweep: [ $all[]
                | select(.status == "Blocked")
                | select(free(.number))
                | select((dep(.number).blockers // []) | length > 0)
                | select((dep(.number).changesRequested // null) == null)
+               | select([.labels[] | select(. == "blocked:decision"
+                                            or . == "blocked:needs-access")] == [])
                | { number, title,
                    clearedBy: (dep(.number) | .blockers),
                    removeLabels: reason_labels } ],
