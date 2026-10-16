@@ -187,6 +187,30 @@ RC=0; STUB_OID="$SHA" gate --expect-head "$SHA" --body-file /nope.md >/dev/null 
 [ "$RC" -eq 66 ] || fail "an unreadable --body-file should exit 66, got $RC"
 teardown
 
+# 9c — a per-file verify config that misses test files on the tree warns, and a
+#      config with no file-named commands (a runner covers new files) stays quiet.
+#      2026-10-16: four merged test files were never in verify_commands; the gate
+#      only catches what it runs.
+head_setup
+git -C "$TMP" checkout -q feat
+mkdir -p "$TMP/scripts"
+printf 'print("a")\n' > "$TMP/scripts/test_a.py"
+printf 'print("b")\n' > "$TMP/scripts/test_b.py"
+git -C "$TMP" add scripts/test_a.py scripts/test_b.py
+git -C "$TMP" -c user.email=t@t -c user.name=t commit -q -m tests
+git -C "$TMP" push -q origin feat; git -C "$TMP" checkout -q staging
+SHA=$(git -C "$TMP" rev-parse feat)
+jq '.verify_commands=["python3 scripts/test_a.py"]' "$TMP/c.json" > "$TMP/c2.json" && mv "$TMP/c2.json" "$TMP/c.json"
+OUT=$(STUB_OID="$SHA" gate --expect-head "$SHA" 2>&1) || fail "drift warning must not fail the gate: $OUT"
+echo "$OUT" | grep -q "WARNING: test files on" || fail "expected the drift warning, got: $OUT"
+echo "$OUT" | grep -q "scripts/test_b.py" || fail "the unreferenced file should be named, got: $OUT"
+echo "$OUT" | grep -q "WARNING:.*scripts/test_a.py" && fail "the file a command runs must not be flagged"
+jq '.verify_commands=["true"]' "$TMP/c.json" > "$TMP/c2.json" && mv "$TMP/c2.json" "$TMP/c.json"
+: > "$GH_LOG"
+OUT=$(STUB_OID="$SHA" gate --expect-head "$SHA" 2>&1) || fail "runner-style config must pass: $OUT"
+echo "$OUT" | grep -q "WARNING: test files on" && fail "a runner-style config covers new files itself; no warning"
+teardown
+
 # 10 — a push lands during verification: GitHub refuses the pinned merge and the
 #      head has moved, so this is void evidence (6), not branch protection (3).
 head_setup

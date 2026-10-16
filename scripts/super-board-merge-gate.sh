@@ -289,6 +289,40 @@ else
     fi
   done
   say "verified green against ${BASE} (${#VERIFY[@]} command(s))"
+  # Drift check: a config that names test files one by one goes stale as lanes
+  # add new ones — the gate then only catches what it already ran (2026-10-16:
+  # four merged test files never in verify_commands). Only configs in the
+  # per-file style are checked; a bare runner (pytest, npm test) names no
+  # files and covers new ones by itself. Warning only — never a gate failure.
+  NAMED=0
+  for cmd in "${VERIFY[@]:-}"; do
+    case "$cmd" in *test_*|*_test*|*test-*|*.test.*) NAMED=1; break ;; esac
+  done
+  if [ "$NAMED" = 1 ]; then
+    UNREFERENCED=""; SKIPPED=0
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      base=$(basename "$f"); hit=0
+      for cmd in "${VERIFY[@]:-}"; do
+        case "$cmd" in *"$base"*) hit=1; break ;; esac
+      done
+      if [ "$hit" = 0 ]; then
+        if [ "$(printf '%s' "$UNREFERENCED" | grep -c .)" -lt 10 ]; then
+          UNREFERENCED="${UNREFERENCED}${f}
+"
+        else
+          SKIPPED=$((SKIPPED + 1))
+        fi
+      fi
+    done < <(git -C "$SCRATCH" ls-files -- \
+        '*test_*.py' '*_test.py' '*test-*.sh' '*.test.js' '*.test.ts' '*.test.tsx' '*_test.go')
+    if [ -n "$UNREFERENCED" ]; then
+      say "WARNING: test files on ${BASE}+head that no verify command runs:"
+      printf '%s' "$UNREFERENCED" | while IFS= read -r f; do say "WARNING:   ${f}"; done
+      [ "$SKIPPED" -gt 0 ] && say "WARNING:   … and ${SKIPPED} more"
+      say "WARNING: the gate only catches what it runs — add them to config.verify_commands"
+    fi
+  fi
 fi
 
 python3 "$GITHUB_READ" --check
