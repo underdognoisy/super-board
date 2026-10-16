@@ -809,7 +809,10 @@ The loop exits cleanly when:
 - All active-pipeline columns are empty; OR
 - Only Approve/Blocked/Done cards (and `waits-on` Ready cards with an open blocker) remain
   (Backlog is not part of a run) — and no Done card still has an OPEN issue: a card dragged to
-  Done is approved, not merged, and the next wave must merge it (v3.3.0); OR
+  Done is approved, not merged, and the next wave must merge it (v3.3.0). With
+  `approval_watch_minutes` set, this wall is not an exit while the window lasts: the
+  orchestrator keeps polling and the pass that consumes a verified approval launches by
+  itself (run-workflow.md → wave loop step 2); OR
 - A halt gate fires.
 
 ## Run manifest

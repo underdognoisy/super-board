@@ -253,6 +253,18 @@
   //             wave. The launcher refuses a fallback lane without this value.
   "usage_fallback": "none",
 
+  // Approval watch (workflow backend). When the board idles at the human wall
+  // — nothing runnable, cards waiting only in Approve / Blocked / Ready with
+  // `waits-on` — the orchestrator keeps the run alive for this many minutes,
+  // re-planning every ~90s, and the pass that consumes a verified approval
+  // launches by itself. 0 or absent = stop at the wall and wait for a human
+  // `continue` (the pre-v3.4 behavior). The owner's word is still the only
+  // thing that merges; the watch removes the typed `continue` between their
+  // word and the motion (2026-10-15: word-to-motion measured 5–10 min, ruled
+  // too long). Every poll runs the rate and usage guards; a usage pause ends
+  // the watch exactly like a wave.
+  "approval_watch_minutes": 0,
+
   "verify_commands": [
     "cd server && npm ci --silent && npm run typecheck && npm test"
   ],

@@ -307,7 +307,14 @@ Repeat until a done condition or halt gate fires:
    after a wave that hit the hourly limit. If `cards` is empty and
    Building/QA/Review counts are 0 and no `Done` card has an OPEN issue (a drag-approved card
    is approved, not merged — v3.3.0) → done. If empty but cards sit only in Approve,
-   Blocked, or Ready with `waits-on` → report and stop (Approve = the human's merge queue).
+   Blocked, or Ready with `waits-on` → the board is at the human wall (Approve = the
+   human's merge queue). With `approval_watch_minutes` set (> 0), do NOT stop: report the
+   wall once (`⏸ at the wall — watching approvals for <N> min`), then sleep ~90s and loop
+   to step 1 — the rate and usage guards run on every poll, and the pass that consumes a
+   verified `done`/drag launches by itself, so the owner's word is the only gesture
+   (2026-10-15: the typed `continue` plus a 5–10 min silent pass was ruled too slow).
+   The watch ends and the run stops with the usual report when the window runs out, the
+   usage guard pauses, or the user says stop. Without the key → report and stop as before.
 3. **Claim** — for each card, `gh issue edit <n> --add-assignee <bot_identity>`,
    then VERIFY: re-read assignees (`gh issue view <n> --json assignees`) and
    proceed only if the list is exactly `[<bot_identity>]`. Adding an assignee
